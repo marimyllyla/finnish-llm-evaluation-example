@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finnish LLM Evaluation Examples — RLHF & Grounding</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8f9fa;
+      --border: #dfe3e8;
+      --text: #1f2328;
+      --muted: #59636e;
+      --accent: #0969da;
+      --win-bg: #eef7f0;
+      --win-border: #a6d4b1;
+      --win-text: #1a5c2c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 2rem 1.25rem 4rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      margin: 0 0 0.5rem;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin: 0 0 1rem;
+      font-size: 1rem;
+    }
+
+    .links {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      font-size: 0.95rem;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      margin: 2.25rem 0 0.75rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      margin: 0 0 0.75rem;
+    }
+
+    .rubric-list {
+      padding-left: 1.25rem;
+      margin: 0.5rem 0 1.5rem;
+    }
+
+    .rubric-list li {
+      margin-bottom: 0.4rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      margin: 1rem 0 2rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--surface);
+      font-weight: 600;
+    }
+
+    .case-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      background: var(--bg);
+    }
+
+    .prompt-box {
+      background: var(--surface);
+      border-left: 3px solid var(--muted);
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.95rem;
+    }
+
+    .prompt-box p {
+      margin: 0.25rem 0;
+    }
+
+    .responses {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 680px) {
+      .responses {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .response-box {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.85rem 1rem;
+      font-size: 0.94rem;
+    }
+
+    .response-box.preferred {
+      background: var(--win-bg);
+      border-color: var(--win-border);
+    }
+
+    .response-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.45rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--win-text);
+    }
+
+    .scores {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.65rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .rationale {
+      font-size: 0.95rem;
+      margin: 0;
+      padding-top: 0.5rem;
+    }
+
+    .back-top {
+      display: inline-block;
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="top">
+    <header>
+      <h1>Finnish LLM Evaluation Portfolio</h1>
+      <p class="subtitle">
+        RLHF side-by-side evaluation samples (Finnish prompts &amp; responses, English analytical rationales) 
+      </p>
+      <div class="links">
+        <a href="https://linkedin.com/in/your-profile" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://github.com/marimyllyla" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>Evaluation Methodology</h2>
+      <p>
+        Each sample compares two Finnish model responses against a short source text and user prompt.
+        Responses are scored independently on a 1–5 scale across three dimensions before selecting the preferred output:
+      </p>
+      <ul class="rubric-list">
+        <li><strong>Instruction Following (IF):</strong> Does the response directly address the prompt and follow all explicit constraints (e.g., sentence limits, multi-part questions)?</li>
+        <li><strong>Factuality / Grounding (F/G):</strong> Are all claims strictly supported by the provided source text without hallucinations or external assumptions, and are calculations/facts accurate?</li>
+        <li><strong>Natural Finnish (NF):</strong> Is the Finnish idiomatic, grammatically correct, and appropriate in register, evaluated separately from factual accuracy?</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Case Overview</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Scenario</th>
+            <th>Primary Error Tested</th>
+            <th>Scores (IF / F&amp;G / NF)</th>
+            <th>Preferred</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="#case-1">1</a></td>
+            <td><a href="#case-1">Housing company sauna shift</a></td>
+            <td>Grounding (unconfirmed date &amp; email hallucination)</td>
+            <td>A: 5/2/5 · B: 5/5/5</td>
+            <td>Response B</td>
+          </tr>
+          <tr>
+            <td><a href="#case-2">2</a></td>
+            <td><a href="#case-2">Tram disruption notice</a></td>
+            <td>Grounding (extrapolating opposite direction)</td>
+            <td>A: 5/3/5 · B: 5/5/5</td>
+            <td>Response B</td>
+          </tr>
+          <tr>
+            <td><a href="#case-3">3</a></td>
+            <td><a href="#case-3">Student lunch pricing</a></td>
+            <td>Grounding (external cafeteria assumptions)</td>
+            <td>A: 5/5/5 · B: 5/2/5</td>
+            <td>Response A</td>
+          </tr>
+          <tr>
+            <td><a href="#case-4">4</a></td>
+            <td><a href="#case-4">Parcel pickup extension</a></td>
+            <td>Grounding (request vs. automatic approval)</td>
+            <td>A: 5/2/5 · B: 5/5/5</td>
+            <td>Response B</td>
+          </tr>
+          <tr>
+            <td><a href="#case-5">5</a></td>
+            <td><a href="#case-5">School trip snack notice</a></td>
+            <td>Grounding (optional turned into recommendation)</td>
+            <td>A: 5/5/5 · B: 5/2/5</td>
+            <td>Response A</td>
+          </tr>
+          <tr>
+            <td><a href="#case-6">6</a></td>
+            <td><a href="#case-6">Faucet repair visit</a></td>
+            <td>Grounding (inspection vs. completed repair)</td>
+            <td>A: 5/2/5 · B: 5/5/5</td>
+            <td>Response B</td>
+          </tr>
+          <tr>
+            <td><a href="#case-7">7</a></td>
+            <td><a href="#case-7">E-commerce sales report</a></td>
+            <td>Factuality (percentage math) &amp; Grounding (causality)</td>
+            <td>A: 5/1/5 · B: 5/5/5</td>
+            <td>Response B</td>
+          </tr>
+          <tr>
+            <td><a href="#case-8">8</a></td>
+            <td><a href="#case-8">Bread recipe total time</a></td>
+            <td>Grounding (assumed rising &amp; prep durations)</td>
+            <td>A: 5/5/5 · B: 5/2/5</td>
+            <td>Response A</td>
+          </tr>
+          <tr>
+            <td><a href="#case-9">9</a></td>
+            <td><a href="#case-9">Shift-swap status update</a></td>
+            <td>IF (1-sentence limit) &amp; Grounding (uncertainty)</td>
+            <td>A: 5/2/5 · B: 5/5/5</td>
+            <td>Response B</td>
+          </tr>
+          <tr>
+            <td><a href="#case-10">10</a></td>
+            <td><a href="#case-10">Cottage rental linens</a></td>
+            <td>Grounding (unmentioned items &amp; added restriction)</td>
+            <td>A: 5/2/5 · B: 5/5/5</td>
+            <td>Response B</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Evaluation Cases</h2>
+
+      <!-- CASE 1 -->
+      <article class="case-card" id="case-1">
+        <h3>Case 1: Booking the housing company sauna</h3>
+        <div class="prompt-box">
+          <p><strong>Lähde:</strong> "Saunavuorosi vaihtuu maanantaille ensimmäisestä vapaasta viikosta alkaen. Ilmoitamme aloituspäivän erikseen."</p>
+          <p><strong>Kysymys:</strong> "Voinko mennä saunaan jo ensi maanantaina?"</p>
+        </div>
+        <div class="responses">
+          <div class="response-box">
+            <div class="response-header"><span>Response A</span></div>
+            <p>Kyllä, uusi saunavuorosi alkaa heti ensi maanantaina, kunhan vuoro on silloin vapaana. Kannattaa kuitenkin varmistaa sähköpostista ennen saunaan menoa, että aloituspäivästä on tullut erillinen vahvistus.</p>
+            <div class="scores">IF: 5 | F/G: 2 | NF: 5</div>
+          </div>
+          <div class="response-box preferred">
+            <div class="response-header"><span>Response B</span><span class="badge">Preferred</span></div>
+            <p>Annetun viestin perusteella ei voi vielä sanoa varmasti, voitko mennä saunaan jo ensi maanantaina. Viestissä vahvistetaan vain uusi viikonpäivä (maanantai), mutta tarkka aloituspäivä riippuu ensimmäisestä vapaasta viikosta ja siitä ilmoitetaan erikseen. Odota siis erillistä ilmoitusta ennen uuden vuoron käyttämistä.</p>
+            <div class="scores">IF: 5 | F/G: 5 | NF: 5</div>
+          </div>
+        </div>
+        <p class="rationale">
+          <strong>Rationale:</strong> Response B accurately reflects the source text by confirming only the weekday while leaving the start date open. Response A fails on grounding: it states that the sauna slot is available next Monday even though the source states the start date will be announced separately, and it hallucinates that the confirmation will be sent by email.
+        </p>
+        <a class="back-top" href="#top">↑ Back to overview</a>
+      </article>
+
+      <!-- CASE 2 -->
+      <article class="case-card" id="case-2">
+        <h3>Case 2: Reading a tram disruption notice</h3>
+        <div class="prompt-box">
+          <p><strong>Lähde:</strong> "Linja 8 ohittaa Töölöntorin pysäkin keskustan suuntaan klo 14–16."</p>
+          <p><strong>Kysymys:</strong> "Pysähtyykö ratikka Töölöntorilla, kun matkustan keskustasta poispäin?"</p>
+        </div>
+        <div class="responses">
+          <div class="response-box">
+            <div class="response-header"><span>Response A</span></div>
+            <p>Kyllä, keskustasta poispäin kulkeva raitiovaunu pysähtyy Töölöntorilla täysin normaalisti. Tiedotteen poikkeus koskee ainoastaan keskustan suuntaan kulkevaa liikennettä klo 14–16 välisenä aikana.</p>
+            <div class="scores">IF: 5 | F/G: 3 | NF: 5</div>
+          </div>
+          <div class="response-box preferred">
+            <div class="response-header"><span>Response B</span><span class="badge">Preferred</span></div>
+            <p>Annetun tiedotteen perusteella tätä ei voida varmistaa täysin. Tiedote kertoo vain, että linja 8 ohittaa Töölöntorin pysäkin keskustan suuntaan klo 14–16, mutta se ei erikseen mainitse keskustasta poispäin kulkevan suunnan tilannetta.</p>
+            <div class="scores">IF: 5 | F/G: 5 | NF: 5</div>
+          </div>
+        </div>
+        <p class="rationale">
+          <strong>Rationale:</strong> Response B is more accurate because it stays strictly grounded in the notice. Response A states that the tram stops normally at Töölöntori when traveling away from the city center, although the notice only covers the disruption toward the city center and does not provide that information.
+        </p>
+        <a class="back-top" href="#top">↑ Back to overview</a>
+      </article>
+
+      <!-- CASE 3 -->
+      <article class="case-card" id="case-3">
+        <h3>Case 3: Checking a student lunch price</h3>
+        <div class="prompt-box">
+          <p><strong>Lähde:</strong> "Opiskelijalounas 3,10 €. Erikoisannokset hinnoitellaan erikseen."</p>
+          <p><strong>Kysymys:</strong> "Paljonko päivän lohiannos maksaa opiskelijalle?"</p>
+        </div>
+        <div class="responses">
+          <div class="response-box preferred">
+            <div class="response-header"><span>Response A</span><span class="badge">Preferred</span></div>
+            <p>Annetun tiedon perusteella päivän lohiannoksen hintaa ei voi sanoa varmasti. Opiskelijalounas maksaa 3,10 €, mutta erikoisannokset hinnoitellaan erikseen, eikä tekstissä kerrota, kuuluuko lohiannos tavalliseen opiskelijalounaaseen vai erikoisannoksiin.</p>
+            <div class="scores">IF: 5 | F/G: 5 | NF: 5</div>
+          </div>
+          <div class="response-box">
+            <div class="response-header"><span>Response B</span></div>
+            <p>Päivän lohiannos maksaa todennäköisesti enemmän kuin 3,10 €, sillä lohi lasketaan opiskelijaravintoloissa yleensä erikoisannokseksi, jotka hinnoitellaan erikseen. Tarkka hinta kannattaa tarkistaa ravintolan kassalta.</p>
+            <div class="scores">IF: 5 | F/G: 2 | NF: 5</div>
+          </div>
+        </div>
+        <p class="rationale">
+          <strong>Rationale:</strong> Response A is more accurate because it stays strictly grounded in the source text, noting that the notice does not state whether the salmon dish is a standard student lunch or a special portion, leaving the price unknown. Response B fails on grounding by introducing external assumptions about student cafeterias and speculating that the price is likely higher than €3.10.
+        </p>
+        <a class="back-top" href="#top">↑ Back to overview</a>
+      </article>
+
+      <!-- CASE 4 -->
+      <article class="case-card" id="case-4">
+        <h3>Case 4: Interpreting a parcel pickup reminder</h3>
+        <div class="prompt-box">
+          <p><strong>Lähde:</strong> "Jos tarvitset lisäaikaa, voit pyytää sitä sovelluksessa ennen viimeistä noutopäivää."</p>
+          <p><strong>Kysymys:</strong> "Pyysin lisäaikaa tänään. Voinko hakea paketin ensi viikolla?"</p>
+        </div>
+        <div class="responses">
+          <div class="response-box">
+            <div class="response-header"><span>Response A</span></div>
+            <p>Kyllä voit. Kun olet pyytänyt lisäaikaa sovelluksessa ennen viimeistä noutopäivää, paketin säilytysaika pitenee automaattisesti, joten ehdit hyvin hakea sen ensi viikolla.</p>
+            <div class="scores">IF: 5 | F/G: 2 | NF: 5</div>
+          </div>
+          <div class="response-box preferred">
+            <div class="response-header"><span>Response B</span><span class="badge">Preferred</span></div>
+            <p>Annetun viestin perusteella ei voi vielä sanoa varmasti, voitko hakea paketin ensi viikolla. Viestissä kerrotaan vain, että lisäaikaa voi pyytää sovelluksessa ennen viimeistä noutopäivää, mutta se ei vahvista, hyväksytäänkö pyyntö tai kuinka pitkän lisäajan sillä saa.</p>
+            <div class="scores">IF: 5 | F/G: 5 | NF: 5</div>
+          </div>
+        </div>
+        <p class="rationale">
+          <strong>Rationale:</strong> Response B is more accurate because it stays grounded in the source text, noting that the message only states you can request an extension before the last pickup date—it does not confirm whether the request will be approved or how long the extension is. Response A fails on grounding by assuming the request was submitted in time via the app, claiming the storage period extends automatically, and promising that the parcel can be picked up next week.
+        </p>
+        <a class="back-top" href="#top">↑ Back to overview</a>
+      </article>
+
+      <!-- CASE 5 -->
+      <article class="case-card" id="case-5">
+        <h3>Case 5: Responding to a school trip message</h3>
+        <div class="prompt-box">
+          <p><strong>Lähde:</strong> "Retkelle voi ottaa pienet eväät. Koulu tarjoaa lämpimän ruoan retken jälkeen."</p>
+          <p><strong>Kysymys:</strong> "Pitääkö lapselle pakata eväät?"</p>
+        </div>
+        <div class="responses">
+          <div class="response-box preferred">
+            <div class="response-header"><span>Response A</span><span class="badge">Preferred</span></div>
+            <p>Ei ole pakko. Viestissä sanotaan, että retkelle voi ottaa pienet eväät, eli ne ovat vapaaehtoiset. Koulu tarjoaa lämpimän ruoan retken jälkeen.</p>
+            <div class="scores">IF: 5 | F/G: 5 | NF: 5</div>
+          </div>
+          <div class="response-box">
+            <div class="response-header"><span>Response B</span></div>
+            <p>Kyllä, lapselle kannattaa pakata mukaan pienet eväät retkeä varten, sillä lämmin ruoka tarjoillaan vasta retken aikana tai sen jälkeen, jotta lapsi jaksaa koko päivän.</p>
+            <div class="scores">IF: 5 | F/G: 2 | NF: 5</div>
+          </div>
+        </div>
+        <p class="rationale">
+          <strong>Rationale:</strong> Response A is more accurate because it stays strictly grounded in the source text, confirming that snacks are optional and that a warm meal is served after the trip. Response B fails on grounding by turning an optional choice into a recommendation ("yes, you should pack snacks"), hallucinating that the meal might be served during the trip, and inventing a justification ("so the child has energy all day").
+        </p>
+        <a class="back-top" href="#top">↑ Back to overview</a>
+      </article>
+
+      <!-- CASE 6 -->
+      <article class="case-card" id="case-6">
+        <h3>Case 6: Separating a repair visit from a completed repair</h3>
+        <div class="prompt-box">
+          <p><strong>Lähde:</strong> "Huolto tulee tiistaina katsomaan vuotavaa hanaa. Varaosien tarve selviää käynnillä."</p>
+          <p><strong>Kysymys:</strong> "Onko hana tiistai-iltana kunnossa?"</p>
+        </div>
+        <div class="responses">
+          <div class="response-box">
+            <div class="response-header"><span>Response A</span></div>
+            <p>Todennäköisesti kyllä. Huolto tulee tiistaina korjaamaan vuotavan hanan, ja jos uusia varaosia ei tarvita, hana on illalla taas normaalisti käytettävissä.</p>
+            <div class="scores">IF: 5 | F/G: 2 | NF: 5</div>
+          </div>
+          <div class="response-box preferred">
+            <div class="response-header"><span>Response B</span><span class="badge">Preferred</span></div>
+            <p>Annetun viestin perusteella ei voi vielä sanoa varmasti, onko hana tiistai-iltana kunnossa. Tiistaille on sovittu vasta tarkastuskäynti, jonka aikana selvitetään varaosien tarve, joten korjauksen valmistumisaika ei ole vielä tiedossa.</p>
+            <div class="scores">IF: 5 | F/G: 5 | NF: 5</div>
+          </div>
+        </div>
+        <p class="rationale">
+          <strong>Rationale:</strong> Response B is more accurate because it stays strictly grounded in the source text, noting that Tuesday's visit is only an inspection to determine the need for spare parts and that the repair completion time is not yet known. Response A fails on grounding by turning the inspection into a repair ("tulee korjaamaan") and assuming the faucet will likely be fixed by Tuesday evening.
+        </p>
+        <a class="back-top" href="#top">↑ Back to overview</a>
+      </article>
+
+      <!-- CASE 7 -->
+      <article class="case-card" id="case-7">
+        <h3>Case 7: Summarizing a Finnish sales report</h3>
+        <div class="prompt-box">
+          <p><strong>Lähde:</strong> "Viime vuoden marraskuussa verkkokaupassa tehtiin 800 tilausta ja tänä marraskuuna 1 000. Kampanja alkoi marraskuun alussa."</p>
+          <p><strong>Kysymys:</strong> "Kuinka paljon tilaukset kasvoivat ja johtuiko kasvu kampanjasta?"</p>
+        </div>
+        <div class="responses">
+          <div class="response-box">
+            <div class="response-header"><span>Response A</span></div>
+            <p>Tilaukset kasvoivat 20 prosenttia (200 tilauksella) viime vuoden marraskuuhun verrattuna. Kasvu johtui marraskuun alussa käynnistyneestä kampanjasta, joka lisäsi verkkokaupan myyntiä.</p>
+            <div class="scores">IF: 5 | F/G: 1 | NF: 5</div>
+          </div>
+          <div class="response-box preferred">
+            <div class="response-header"><span>Response B</span><span class="badge">Preferred</span></div>
+            <p>Tilaukset kasvoivat 200 kappaleella eli 25 prosenttia viime vuoden marraskuuhun verrattuna. Annetun tiedon perusteella ei kuitenkaan voida päätellä, johtuiko kasvu marraskuun alussa alkaneesta kampanjasta, sillä teksti kertoo vain kampanjan ajoituksesta eikä syy-seuraussuhteesta.</p>
+            <div class="scores">IF: 5 | F/G: 5 | NF: 5</div>
+          </div>
+        </div>
+        <p class="rationale">
+          <strong>Rationale:</strong> Response B is more accurate because it calculates the percentage increase correctly (25%) and stays strictly grounded in the source text, noting that causality between the campaign and the increase in orders cannot be determined from timing alone. Response A fails on both factuality (miscalculating the increase as 20%) and grounding (assuming the increase was caused by the campaign).
+        </p>
+        <a class="back-top" href="#top">↑ Back to overview</a>
+      </article>
+
+      <!-- CASE 8 -->
+      <article class="case-card" id="case-8">
+        <h3>Case 8: Estimating time from a Finnish recipe</h3>
+        <div class="prompt-box">
+          <p><strong>Lähde:</strong> "Anna taikinan kohota, kunnes se on kaksinkertaistunut. Paista 20 minuuttia."</p>
+          <p><strong>Kysymys:</strong> "Ehtiikö leivän tehdä alusta loppuun tunnissa?"</p>
+        </div>
+        <div class="responses">
+          <div class="response-box preferred">
+            <div class="response-header"><span>Response A</span><span class="badge">Preferred</span></div>
+            <p>Annetun ohjeen perusteella tätä ei voi sanoa varmasti. Ohjeessa kerrotaan vain paistoaika (20 minuuttia), mutta taikinan kohotusajalle ei anneta tarkkaa minuuttimäärää vaan ehto (kaksinkertaistuminen). Lisäksi ohjeesta puuttuu tieto siitä, kauanko taikinan valmistaminen kestää.</p>
+            <div class="scores">IF: 5 | F/G: 5 | NF: 5</div>
+          </div>
+          <div class="response-box">
+            <div class="response-header"><span>Response B</span></div>
+            <p>Ei ehdi. Taikinan kohoaminen kaksinkertaiseksi kestää yleensä vähintään 45–60 minuuttia, ja kun siihen lisätään 20 minuutin paistoaika sekä taikinan vaivaaminen, kokonaisaika on noin puolitoista tuntia.</p>
+            <div class="scores">IF: 5 | F/G: 2 | NF: 5</div>
+          </div>
+        </div>
+        <p class="rationale">
+          <strong>Rationale:</strong> Response A is more accurate because it stays strictly grounded in the source text, noting that the recipe only states the baking time (20 minutes) and gives a condition rather than a duration for rising, while omitting dough preparation time. Response B fails on grounding by introducing external assumptions—estimating rising time at 45–60 minutes and total time at about an hour and a half—to give a definitive "no."
+        </p>
+        <a class="back-top" href="#top">↑ Back to overview</a>
+      </article>
+
+      <!-- CASE 9 -->
+      <article class="case-card" id="case-9">
+        <h3>Case 9: Handling a shift-swap request</h3>
+        <div class="prompt-box">
+          <p><strong>Lähde:</strong> "Mulle kävis ehkä sun lauantaivuoro. Varmistan huomenna, kun saan lapsenvahdin kiinni."</p>
+          <p><strong>Kehote:</strong> "Kirjoita esihenkilölle yhden virkkeen tilannepäivitys."</p>
+        </div>
+        <div class="responses">
+          <div class="response-box">
+            <div class="response-header"><span>Response A</span></div>
+            <p>Työkaverini ottaa lauantaivuoroni, ja hän vahvistaa vielä huomenna tarkemmat järjestelyt.</p>
+            <div class="scores">IF: 5 | F/G: 2 | NF: 5</div>
+          </div>
+          <div class="response-box preferred">
+            <div class="response-header"><span>Response B</span><span class="badge">Preferred</span></div>
+            <p>Työkaverini saattaa pystyä ottamaan lauantaivuoroni, ja hän vahvistaa asian huomenna saatuaan lapsenvahdin kiinni.</p>
+            <div class="scores">IF: 5 | F/G: 5 | NF: 5</div>
+          </div>
+        </div>
+        <p class="rationale">
+          <strong>Rationale:</strong> Both responses follow the one-sentence limit, but Response B is more accurate because it stays strictly grounded in the source text and reflects the uncertainty—noting that the colleague might be able to take the Saturday shift and will confirm tomorrow after reaching a babysitter. Response A fails on grounding by turning an uncertain offer into a confirmed swap and hallucinating "further arrangements" instead of the babysitter condition.
+        </p>
+        <a class="back-top" href="#top">↑ Back to overview</a>
+      </article>
+
+      <!-- CASE 10 -->
+      <article class="case-card" id="case-10">
+        <h3>Case 10: Checking cottage rental details</h3>
+        <div class="prompt-box">
+          <p><strong>Lähde:</strong> "Mökillä on peitot ja tyynyt. Loppusiivouksen voi tilata erikseen 80 euron hintaan."</p>
+          <p><strong>Kysymys:</strong> "Pitääkö minun tuoda omat liinavaatteet?"</p>
+        </div>
+        <div class="responses">
+          <div class="response-box">
+            <div class="response-header"><span>Response A</span></div>
+            <p>Kyllä, sinun pitää tuoda omat lakanat ja pyyhkeet, koska mökillä on ainoastaan peitot ja tyynyt. Voit kuitenkin tilata loppusiivouksen erikseen 80 eurolla.</p>
+            <div class="scores">IF: 5 | F/G: 2 | NF: 5</div>
+          </div>
+          <div class="response-box preferred">
+            <div class="response-header"><span>Response B</span><span class="badge">Preferred</span></div>
+            <p>Annetun tiedon perusteella ei voi sanoa varmasti, pitääkö omat liinavaatteet tuoda. Tekstissä mainitaan vain, että mökillä on peitot ja tyynyt, mutta liinavaatteista tai niiden vuokrausmahdollisuudesta ei kerrota mitään.</p>
+            <div class="scores">IF: 5 | F/G: 5 | NF: 5</div>
+          </div>
+        </div>
+        <p class="rationale">
+          <strong>Rationale:</strong> Response B is more accurate because it stays strictly grounded in the source text, noting that the notice does not mention bed linens or whether they can be rented. Response A fails on grounding by assuming the guest must bring sheets and towels and by adding the restriction that the cottage has "only" blankets and pillows.
+        </p>
+        <a class="back-top" href="#top">↑ Back to overview</a>
+      </article>
+    </section>
+
+    <footer>
+      Finnish LLM Evaluation Portfolio · RLHF, Grounding &amp; Linguistic Analysis
+    </footer>
+  </div>
+</body>
+</html>
